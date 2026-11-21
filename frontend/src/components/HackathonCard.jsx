@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Calendar, MapPin, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatDateRange, daysUntil } from "@/utils/date";
+import { formatHackathonSchedule, daysUntil } from "@/utils/date";
 
 export default function HackathonCard({ hackathon, onParticipate, index = 0 }) {
   const { id, title, platform, startDate, endDate, location, distanceKm } = hackathon;
   const daysLeft = daysUntil(startDate);
+  const schedule = formatHackathonSchedule(startDate, endDate);
 
   return (
     <motion.div
@@ -24,8 +25,13 @@ export default function HackathonCard({ hackathon, onParticipate, index = 0 }) {
         <div className="flex flex-col gap-1.5 text-sm font-body text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Calendar size={13} className="shrink-0" />
-            {formatDateRange(startDate, endDate)}
+            {schedule.dateLabel}
           </span>
+          {(schedule.timeLabel || schedule.durationLabel) && (
+            <span className="pl-[19px]">
+              {[schedule.timeLabel, schedule.durationLabel].filter(Boolean).join(" · ")}
+            </span>
+          )}
           <span className="flex items-center gap-1.5">
             <MapPin size={13} className="shrink-0" />
             {location || "Location not specified"}

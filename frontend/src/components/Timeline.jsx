@@ -1,6 +1,6 @@
 import React from "react";
 import { Check } from "lucide-react";
-import { safeFormatDate, isPastDate } from "@/utils/date";
+import { safeFormatDateTime, isPastDate } from "@/utils/date";
 
 /**
  * Accepts either:
@@ -54,11 +54,11 @@ function buildSteps(hackathon) {
   // whose date is missing/malformed instead of rendering a broken row.
   const steps = [];
   if (hackathon?.startDate) {
-    const date = safeFormatDate(hackathon.startDate);
+    const date = safeFormatDateTime(hackathon.startDate);
     if (date) steps.push({ label: "Hacking begins", date, done: isPastDate(hackathon.startDate) });
   }
   if (hackathon?.endDate) {
-    const date = safeFormatDate(hackathon.endDate);
+    const date = safeFormatDateTime(hackathon.endDate);
     if (date) steps.push({ label: "Submissions close", date, done: isPastDate(hackathon.endDate) });
   }
   return steps;

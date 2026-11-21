@@ -11,7 +11,7 @@ import {
 import Seo from "@/components/Seo";
 import { fetchAdminSubmissions, approveSubmission, rejectSubmission } from "@/services/admin";
 import { getErrorMessage } from "@/utils/errors";
-import { formatDateRange, safeFormatDate } from "@/utils/date";
+import { formatHackathonSchedule, safeFormatDate } from "@/utils/date";
 import { toast } from "@/hooks/use-toast";
 
 const FILTERS = [
@@ -218,6 +218,10 @@ function SubmissionCard({
 }) {
   const submitted = safeFormatDate(item.createdAt);
   const reviewed = safeFormatDate(item.reviewedAt);
+  const schedule = formatHackathonSchedule(item.startDate, item.endDate);
+  const scheduleSummary = [schedule.dateLabel, schedule.timeLabel, schedule.durationLabel]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <article className="rounded-lg border border-border bg-card p-5">
@@ -227,7 +231,7 @@ function SubmissionCard({
           <p className="mt-1 font-body text-xs text-muted-foreground">
             {item.organizerEmail}
             <span className="mx-1.5">·</span>
-            {formatDateRange(item.startDate, item.endDate)}
+            {scheduleSummary}
             <span className="mx-1.5">·</span>
             <span className="capitalize">{item.mode}</span>
             {item.location ? (

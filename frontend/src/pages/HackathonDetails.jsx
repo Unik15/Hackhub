@@ -8,7 +8,7 @@ import OrganizerCard from "@/components/OrganizerCard";
 import Seo from "@/components/Seo";
 import { fetchHackathonById } from "@/services/hackathons";
 import { postAction } from "@/services/actions";
-import { formatDateRange } from "@/utils/date";
+import { formatHackathonSchedule } from "@/utils/date";
 import { getErrorMessage, isNotFound } from "@/utils/errors";
 
 const ParticipateModal = lazy(() => import("@/modals/ParticipateModal"));
@@ -86,6 +86,7 @@ export default function HackathonDetails() {
   if (!hackathon) return null;
 
   const { title, description, location, platform } = hackathon;
+  const schedule = formatHackathonSchedule(hackathon.startDate, hackathon.endDate);
 
   return (
     <div className="container py-10 pb-28 sm:pb-16">
@@ -109,8 +110,15 @@ export default function HackathonDetails() {
           {title || "Untitled hackathon"}
         </h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-body text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Calendar size={14} /> {formatDateRange(hackathon.startDate, hackathon.endDate)}
+          <span className="flex flex-col gap-1">
+            <span className="flex items-center gap-1.5">
+              <Calendar size={14} /> {schedule.dateLabel}
+            </span>
+            {(schedule.timeLabel || schedule.durationLabel) && (
+              <span className="pl-[22px]">
+                {[schedule.timeLabel, schedule.durationLabel].filter(Boolean).join(" · ")}
+              </span>
+            )}
           </span>
           <span className="flex items-center gap-1.5">
             <MapPin size={14} /> {location || "Location not specified"}

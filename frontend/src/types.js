@@ -30,8 +30,8 @@
  * @property {string} [url]
  * @property {string} [platform]
  * @property {string} [location]
- * @property {string} [startDate]  ISO date string
- * @property {string} [endDate]    ISO date string
+ * @property {string} [startDate]  ISO timestamp (UTC) — includes the time
+ * @property {string} [endDate]    ISO timestamp (UTC) — includes the time
  * @property {string} [description]
  * @property {number} [participantsCount]
  * @property {TimelineStep[]} [timeline]
@@ -55,8 +55,8 @@
  * @property {string} title
  * @property {string} url
  * @property {string} location
- * @property {string} startDate
- * @property {string} endDate
+ * @property {string} startDate ISO timestamp (UTC), e.g. "2026-11-15T03:30:00.000Z"
+ * @property {string} endDate   ISO timestamp (UTC), must be after startDate
  * @property {string} organizerEmail
  */
 

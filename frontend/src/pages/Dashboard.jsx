@@ -14,7 +14,7 @@ import Seo from "@/components/Seo";
 import { fetchOrganizerHackathons, fetchOrganizerSubmissions } from "@/services/organizer";
 import { getErrorMessage } from "@/utils/errors";
 import { useAuth } from "@/context/AuthContext";
-import { formatDateRange, safeFormatDate } from "@/utils/date";
+import { formatHackathonSchedule, safeFormatDate } from "@/utils/date";
 
 /** Derives a status from dates we already have — nothing fabricated. */
 function getStatus(h) {
@@ -109,9 +109,7 @@ export default function Dashboard() {
     {
       header: "Dates",
       accessor: "startDate",
-      render: (row) => (
-        <span className="font-stub text-xs text-muted-foreground">{formatDateRange(row.startDate, row.endDate)}</span>
-      ),
+      render: (row) => <ScheduleCell start={row.startDate} end={row.endDate} />,
     },
     {
       header: "Participants",
@@ -158,9 +156,7 @@ export default function Dashboard() {
     {
       header: "Dates",
       accessor: "startDate",
-      render: (row) => (
-        <span className="font-stub text-xs text-muted-foreground">{formatDateRange(row.startDate, row.endDate)}</span>
-      ),
+      render: (row) => <ScheduleCell start={row.startDate} end={row.endDate} />,
     },
     {
       header: "Status",
@@ -291,6 +287,19 @@ export default function Dashboard() {
         </div>
       )}
     </div>
+  );
+}
+
+function ScheduleCell({ start, end }) {
+  const { dateLabel, timeLabel, durationLabel } = formatHackathonSchedule(start, end);
+
+  return (
+    <span className="flex flex-col font-stub text-xs text-muted-foreground">
+      <span>{dateLabel}</span>
+      {(timeLabel || durationLabel) && (
+        <span>{[timeLabel, durationLabel].filter(Boolean).join(" · ")}</span>
+      )}
+    </span>
   );
 }
 
