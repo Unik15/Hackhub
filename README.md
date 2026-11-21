@@ -10,9 +10,12 @@ trade-offs, and scaling notes.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open the SQL editor and run `backend/sql/schema.sql` — this creates the `users`,
-   `hackathons`, and `saved_hackathons` tables, indexes, full-text search, and the
-   `increment_trending_score` helper function.
-3. Grab your `SUPABASE_URL` and `service_role` key from **Settings → API**.
+   `hackathons`, `saved_hackathons`, and `email_verification_otps` tables, indexes,
+   full-text search, and the helper functions used by discovery and email verification.
+3. Run each file in `backend/sql/migrations/` in filename order. Existing databases need
+   `20261102_add_email_verification.sql` for OTP verification and verified-organizer
+   submission checks.
+4. Grab your `SUPABASE_URL` and `service_role` key from **Settings → API**.
 
 ### 2. Backend
 
@@ -51,8 +54,12 @@ The Vite dev server proxies `/api/*` to `http://localhost:5000` (see `vite.confi
 
 ## Environment variables
 
-See `backend/.env.example` for the full list: Supabase URL/service key, JWT secret, Ollama
-endpoint/model, Google Maps key, SMTP creds, Twilio creds, and cron expressions.
+See `backend/.env.example` for the full list: Supabase URL/service key, JWT secret, OTP hashing
+secret, Ollama endpoint/model, Google Maps key, SMTP creds, Twilio creds, and cron expressions.
+
+Email signup verification requires `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS`; `SMTP_PORT`
+defaults to 587. Set a dedicated `OTP_HASH_SECRET`; if it is omitted, the backend falls
+back to `JWT_SECRET`.
 
 ## Deployment
 
@@ -65,6 +72,10 @@ endpoint/model, Google Maps key, SMTP creds, Twilio creds, and cron expressions.
 
 Set `CLIENT_URL` on the backend to your deployed frontend origin (for CORS), and
 `VITE_API_BASE_URL` on the frontend to your deployed backend's `/api` URL.
+
+`TRUST_PROXY_HOPS` defaults to `1` in production, which matches the single proxy
+Render/Railway put in front of the API. Set it to `0` if the backend is reachable
+directly, otherwise rate limiting buckets every request under the proxy's IP.
 
 ## What's stubbed vs. production-ready
 
@@ -94,14 +105,17 @@ Set `CLIENT_URL` on the backend to your deployed frontend origin (for CORS), and
   function per field for anything needing real logic). `fetchFromApiWithFallback(configs)` tries a
   *list* of configs in order — API→API fallback, not just API→scraping. Both
   `devpostCrawler.js`/`unstopCrawler.js` now try their API config as **Layer 0**, before any HTML
-  scraping — if it returns results, scraping is skipped entirely for that run; if it fails, isn't
-  configured, or returns nothing, execution falls straight through to the existing selector →
-  structural → Puppeteer → AI chain with zero special-casing needed. **Honest status:** the
-  `DEVPOST_API_ENABLED`/`UNSTOP_API_ENABLED` flags are `false` by default, and the `itemsPath`/
-  `fields` in each config are unverified placeholders — no confirmed public API is known for either
-  source as of this writing. The integration/parsing/switching code is real and production-ready;
-  only the specific endpoint URL and response shape need to be confirmed and corrected before
-  flipping either flag on.
+  scraping — if it returns enough results, scraping is skipped entirely for that run; if it fails,
+  isn't configured, or comes back thin, execution falls through to the existing selector →
+  structural → Puppeteer → AI chain with zero special-casing needed. **Status:** both endpoints are
+  verified against the live sites. Devpost's `?status=open` narrows 14,207 listings to ~48 open
+  ones (two pages at the 40-per-page cap); Unstop pages 20 at a time and its finished events are
+  filtered client-side because it ignores status/region/sort params. The API path is therefore on
+  by default — set `DEVPOST_API_ENABLED=false` or `UNSTOP_API_ENABLED=false` to force HTML
+  scraping. `decideStrategy()` still skips the API after `STRATEGY_API_FAILURE_THRESHOLD`
+  consecutive failures, and a result set below `CRAWLER_*_MIN_RESULTS` is compared against the
+  scrape instead of replacing it. Known gap: `organizer` and `prizePool` are parsed but have no
+  columns in `hackathons` yet, so `upsertHackathon()` drops them — that needs a migration.
 - **Strict timeout handling** — three real gaps closed: `geocodeCity()` had no request timeout at
   all (an unresponsive Maps API could hang a whole crawl run — now capped by `GEOCODE_TIMEOUT_MS`);
   each source crawler (Devpost/Unstop/College) now has a hard wall-clock cap

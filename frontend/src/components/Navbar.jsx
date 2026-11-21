@@ -33,7 +33,11 @@ export default function Navbar() {
       toast({ title: "Logged out" });
       navigate("/");
     } catch (err) {
-      toast({ variant: "destructive", title: "Couldn't log out", description: getErrorMessage(err) });
+      toast({
+        variant: "destructive",
+        title: "Couldn't log out",
+        description: getErrorMessage(err, "Please try again."),
+      });
     } finally {
       setLoggingOut(false);
     }
@@ -55,9 +59,14 @@ export default function Navbar() {
           <NavLink to="/explore" className={navLinkClass}>
             Explore
           </NavLink>
-          {user && (
+          {user && (user.hasSubmissions || user.role === "admin") && (
             <NavLink to="/dashboard" className={navLinkClass}>
               Dashboard
+            </NavLink>
+          )}
+          {user?.role === "admin" && (
+            <NavLink to="/admin/reviews" className={navLinkClass}>
+              Reviews
             </NavLink>
           )}
         </nav>

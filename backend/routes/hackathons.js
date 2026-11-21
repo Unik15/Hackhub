@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { body, validationResult } from "express-validator";
 import { requireAuth } from "../middleware/auth.js";
+import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
+import { createSubmission } from "../repositories/submissionRepo.js";
 import { submissionLimiter } from "../middleware/rateLimit.js";
 import * as hackathonRepo from "../repositories/hackathonRepo.js";
 import { toggleSavedHackathon } from "../repositories/userRepo.js";
@@ -61,8 +63,11 @@ router.get("/nearby", async (req, res, next) => {
     }
 
     const candidates = await hackathonRepo.findLocatedActive();
-    const items = filterByProximity(candidates, userLocation, radius, { includeOnline: false })
-      .sort((a, b) => a.distanceKm - b.distanceKm);
+    // A location search should still be useful when the crawler has no
+    // geocoded in-person listings nearby. Keep online events as a fallback;
+    // filterByProximity appends them after any physical matches.
+    const items = filterByProximity(candidates, userLocation, radius, { includeOnline: true })
+      .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
 
     res.json({ items, location: userLocation.formattedAddress || city, radiusKm: radius, total: items.length });
   } catch (err) {
@@ -72,6 +77,8 @@ router.get("/nearby", async (req, res, next) => {
 
 router.post(
   "/",
+  requireAuth,
+  requireVerifiedEmail,
   submissionLimiter,
   [
     body("title").trim().isLength({ min: 1, max: 120 }).withMessage("Title must be between 1 and 120 characters"),
@@ -79,26 +86,26 @@ router.post(
     body("location").trim().isLength({ min: 1, max: 120 }).withMessage("Location is required"),
     body("startDate").isISO8601().toDate().withMessage("Enter a valid start date"),
     body("endDate").isISO8601().toDate().withMessage("Enter a valid end date"),
-    body("organizerEmail").trim().isEmail().normalizeEmail().withMessage("Enter a valid organizer email"),
   ],
   async (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg, errors: errors.array() });
 
     try {
-      const { title, url, location, startDate, endDate, organizerEmail } = req.body;
+      const { title, url, location, startDate, endDate } = req.body;
       if (new Date(endDate) < new Date(startDate)) {
         return res.status(400).json({ error: "End date must be on or after the start date" });
       }
 
       const geo = /^(online|remote|virtual)\b/i.test(location) ? null : await geocodeCity(location);
-      const item = await hackathonRepo.createSubmittedHackathon({
+      const item = await createSubmission({
+        userId: req.user.id,
+        organizerEmail: req.user.email,
         title,
         url,
         location,
         startDate,
         endDate,
-        organizerEmail,
         latitude: geo?.lat ?? null,
         longitude: geo?.lng ?? null,
       });
@@ -125,7 +132,8 @@ router.get("/:id", async (req, res, next) => {
 router.post("/:id/save", requireAuth, async (req, res, next) => {
   try {
     const { saved } = await toggleSavedHackathon(req.userId, req.params.id);
-    if (saved) await hackathonRepo.incrementTrendingScore(req.params.id);
+    // trending_score is derived by the trg_trending trigger from views_count,
+    // apply_count and recency — saving has no column to feed into it yet.
     res.json({ saved });
   } catch (err) {
     next(err);
