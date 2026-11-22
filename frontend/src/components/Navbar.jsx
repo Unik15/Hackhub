@@ -45,17 +45,17 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="container flex h-20 items-center justify-between gap-6">
-        {/* Logo */}
-        <Link to="/" className="flex shrink-0 items-center gap-2">
+      <div className="container grid h-20 items-center grid-cols-[1fr_auto_1fr] gap-6 px-4">
+        {/* Logo — left section */}
+        <Link to="/" className="flex shrink-0 items-center gap-2 justify-self-start">
           <div className="flex h-8 w-8 items-center justify-center rounded bg-primary">
             <Ticket size={16} className="text-primary-foreground" />
           </div>
           <span className="font-heading text-xl tracking-tight text-foreground">HackHub</span>
         </Link>
 
-        {/* Center nav links — uppercase, spaced, matching the reference pattern */}
-        <nav className="hidden items-center gap-8 md:flex">
+        {/* Center nav links — exact horizontal center of the navbar */}
+        <nav className="hidden items-center gap-8 md:flex justify-self-center">
           <NavLink to="/explore" className={navLinkClass}>
             Explore
           </NavLink>
@@ -71,8 +71,8 @@ export default function Navbar() {
           )}
         </nav>
 
-        {/* Right side — plain login/user link, then one prominent pill CTA */}
-        <div className="flex shrink-0 items-center gap-4">
+        {/* Right side — authentication actions, aligned to the right edge */}
+        <div className="flex shrink-0 items-center gap-4 justify-self-end">
           {user ? (
             <div className="hidden items-center gap-4 sm:flex">
               <span className="text-sm font-ui font-medium text-muted-foreground">{user.name || user.email}</span>
@@ -89,9 +89,11 @@ export default function Navbar() {
             </Link>
           )}
 
-          <Button size="sm" className="px-5" onClick={openSubmit}>
-            Submit Hackathon
-          </Button>
+          {user && (
+            <Button size="sm" className="px-5" onClick={openSubmit}>
+              Submit Hackathon
+            </Button>
+          )}
         </div>
       </div>
 
