@@ -20,6 +20,8 @@ export default function Navbar() {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const firstName = user?.name?.trim().split(/\s+/)[0] || user?.email || "User";
+
   const openSubmit = () => {
     setSubmitMounted(true);
     setSubmitOpen(true);
@@ -75,7 +77,7 @@ export default function Navbar() {
         <div className="flex shrink-0 items-center gap-4 justify-self-end">
           {user ? (
             <div className="hidden items-center gap-4 sm:flex">
-              <span className="text-sm font-ui font-medium text-muted-foreground">{user.name || user.email}</span>
+              <span className="text-sm font-ui font-medium text-muted-foreground">{firstName}</span>
               <button onClick={handleLogout} disabled={loggingOut} className="text-xs font-ui font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground disabled:opacity-50">
                 {loggingOut ? "Logging out…" : "Log out"}
               </button>
