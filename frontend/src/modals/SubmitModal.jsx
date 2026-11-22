@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -14,10 +14,16 @@ import {
 } from "lucide-react";
 import BaseModal from "@/modals/BaseModal";
 import { Button } from "@/components/ui/button";
+import TimePicker12h from "@/components/ui/time-picker-12h";
 import { useAuth } from "@/context/AuthContext";
 import { submitHackathon } from "@/services/hackathons";
 import { toast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/utils/errors";
+import {
+  combineLocalDateTime,
+  calculateDurationMs,
+  formatDuration,
+} from "@/utils/hackathonDateTime";
 
 const HTTP_URL_REGEX = /^https?:\/\//i;
 
@@ -33,7 +39,9 @@ const submitSchema = z
       .refine((v) => HTTP_URL_REGEX.test(v), "URL must start with http:// or https://"),
     location: z.string().trim().min(1, "Location is required.").max(120, "Keep the location under 120 characters."),
     startDate: z.string().min(1, "Start date is required."),
+    startTime: z.string().min(1, "Start time is required."),
     endDate: z.string().min(1, "End date is required."),
+    endTime: z.string().min(1, "End time is required."),
     organizerEmail: z
       .string()
       .trim()
@@ -41,22 +49,36 @@ const submitSchema = z
       .max(180)
       .email("Enter a valid email address."),
   })
-  .refine((data) => !data.startDate || !data.endDate || new Date(data.endDate) >= new Date(data.startDate), {
-    message: "End date must be on or after the start date.",
-    path: ["endDate"],
-  })
-  .refine((data) => !data.startDate || !Number.isNaN(new Date(data.startDate).getTime()), {
-    message: "Enter a valid start date.",
-    path: ["startDate"],
-  })
-  .refine((data) => !data.endDate || !Number.isNaN(new Date(data.endDate).getTime()), {
-    message: "Enter a valid end date.",
-    path: ["endDate"],
-  });
+  .refine(
+    (data) => !data.startDate || !data.startTime || combineLocalDateTime(data.startDate, data.startTime) !== null,
+    {
+      message: "Enter a valid start date and time.",
+      path: ["startTime"],
+    }
+  )
+  .refine(
+    (data) => !data.endDate || !data.endTime || combineLocalDateTime(data.endDate, data.endTime) !== null,
+    {
+      message: "Enter a valid end date and time.",
+      path: ["endTime"],
+    }
+  )
+  .refine(
+    (data) => {
+      const start = combineLocalDateTime(data.startDate, data.startTime);
+      const end = combineLocalDateTime(data.endDate, data.endTime);
+      if (!start || !end) return true;
+      return new Date(end).getTime() > new Date(start).getTime();
+    },
+    {
+      message: "End date and time must be after the start date and time.",
+      path: ["endTime"],
+    }
+  );
 
 const steps = [
   { id: "basics", title: "Basics", fields: ["title", "url"] },
-  { id: "details", title: "Details", fields: ["location", "startDate", "endDate"] },
+  { id: "details", title: "Details", fields: ["location", "startDate", "startTime", "endDate", "endTime"] },
   { id: "organizer", title: "Organizer", fields: ["organizerEmail"] },
 ];
 
@@ -76,6 +98,7 @@ export default function SubmitModal({ open, onClose }) {
     handleSubmit,
     trigger,
     reset,
+    control,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(submitSchema),
@@ -84,10 +107,25 @@ export default function SubmitModal({ open, onClose }) {
       url: "",
       location: "",
       startDate: "",
+      startTime: "",
       endDate: "",
+      endTime: "",
       organizerEmail: user?.email || "",
     },
   });
+
+  // The duration is never an input: it is derived live from these four values.
+  const [watchStartDate, watchStartTime, watchEndDate, watchEndTime] = useWatch({
+    control,
+    name: ["startDate", "startTime", "endDate", "endTime"],
+  });
+
+  const startIso = combineLocalDateTime(watchStartDate, watchStartTime);
+  const endIso = combineLocalDateTime(watchEndDate, watchEndTime);
+  const durationMs = calculateDurationMs(startIso, endIso);
+  const durationLabel = formatDuration(durationMs);
+  const hasCompleteSchedule = Boolean(watchStartDate && watchStartTime && watchEndDate && watchEndTime);
+  const scheduleIsInvalid = hasCompleteSchedule && !durationMs;
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +134,9 @@ export default function SubmitModal({ open, onClose }) {
       url: "",
       location: "",
       startDate: "",
+      startTime: "",
       endDate: "",
+      endTime: "",
       organizerEmail: user?.email || "",
     });
     setStep(0);
@@ -129,7 +169,16 @@ export default function SubmitModal({ open, onClose }) {
     if (submittingRef.current) return;
     submittingRef.current = true;
     try {
-      await submitHackathon(values);
+      // The form inputs are local date/time pairs. The API expects exact UTC
+      // instants, so the conversion happens once, here.
+      await submitHackathon({
+        title: values.title,
+        url: values.url,
+        location: values.location,
+        organizerEmail: values.organizerEmail,
+        startDate: combineLocalDateTime(values.startDate, values.startTime),
+        endDate: combineLocalDateTime(values.endDate, values.endTime),
+      });
       toast({ title: "Hackathon submitted", description: "It'll go live once reviewed." });
       handleClose();
     } catch (err) {
@@ -254,23 +303,89 @@ export default function SubmitModal({ open, onClose }) {
                       className={inputClass(errors.location)}
                     />
                   </Field>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="Start date" error={errors.startDate?.message}>
-                      <input
-                        type="date"
-                        {...register("startDate")}
-                        disabled={isSubmitting}
-                        className={inputClass(errors.startDate)}
-                      />
-                    </Field>
-                    <Field label="End date" error={errors.endDate?.message}>
-                      <input
-                        type="date"
-                        {...register("endDate")}
-                        disabled={isSubmitting}
-                        className={inputClass(errors.endDate)}
-                      />
-                    </Field>
+                  <div className="rounded-lg border border-border bg-muted/20 p-3">
+                    <p className="mb-2 font-ui text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Hackathon start
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Field label="Start date" error={errors.startDate?.message}>
+                        <input
+                          type="date"
+                          {...register("startDate")}
+                          disabled={isSubmitting}
+                          className={inputClass(errors.startDate)}
+                        />
+                      </Field>
+                      <Field label="Start time" error={errors.startTime?.message}>
+                        <Controller
+                          control={control}
+                          name="startTime"
+                          render={({ field }) => (
+                            <TimePicker12h
+                              id="start-time"
+                              value={field.value}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              error={Boolean(errors.startTime)}
+                              disabled={isSubmitting}
+                              defaultValue="09:00"
+                            />
+                          )}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-border bg-muted/20 p-3">
+                    <p className="mb-2 font-ui text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Hackathon end
+                    </p>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Field label="End date" error={errors.endDate?.message}>
+                        <input
+                          type="date"
+                          {...register("endDate")}
+                          disabled={isSubmitting}
+                          className={inputClass(errors.endDate)}
+                        />
+                      </Field>
+                      <Field label="End time" error={errors.endTime?.message}>
+                        <Controller
+                          control={control}
+                          name="endTime"
+                          render={({ field }) => (
+                            <TimePicker12h
+                              id="end-time"
+                              value={field.value}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              error={Boolean(errors.endTime)}
+                              disabled={isSubmitting}
+                              defaultValue="17:00"
+                            />
+                          )}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`rounded-md border px-3 py-2 font-body text-sm ${
+                      scheduleIsInvalid
+                        ? "border-destructive/40 bg-destructive/5 text-destructive"
+                        : "border-border bg-background text-muted-foreground"
+                    }`}
+                    aria-live="polite"
+                  >
+                    {durationLabel ? (
+                      <>
+                        Total duration: <span className="font-ui font-semibold text-foreground">{durationLabel}</span>
+                      </>
+                    ) : scheduleIsInvalid ? (
+                      "End date and time must be after the start date and time."
+                    ) : (
+                      "Choose a start and end date/time to see the duration."
+                    )}
                   </div>
                 </>
               )}

@@ -7,6 +7,7 @@ import { submissionLimiter } from "../middleware/rateLimit.js";
 import * as hackathonRepo from "../repositories/hackathonRepo.js";
 import { toggleSavedHackathon } from "../repositories/userRepo.js";
 import { filterByProximity, geocodeCity } from "../services/geoService.js";
+import { validateHackathonDateTimeRange } from "../utils/dateTimeRange.js";
 
 const router = Router();
 
@@ -84,8 +85,6 @@ router.post(
     body("title").trim().isLength({ min: 1, max: 120 }).withMessage("Title must be between 1 and 120 characters"),
     body("url").trim().isURL({ protocols: ["http", "https"], require_protocol: true }).withMessage("Enter a valid event URL"),
     body("location").trim().isLength({ min: 1, max: 120 }).withMessage("Location is required"),
-    body("startDate").isISO8601().toDate().withMessage("Enter a valid start date"),
-    body("endDate").isISO8601().toDate().withMessage("Enter a valid end date"),
   ],
   async (req, res, next) => {
     const errors = validationResult(req);
@@ -93,8 +92,16 @@ router.post(
 
     try {
       const { title, url, location, startDate, endDate } = req.body;
-      if (new Date(endDate) < new Date(startDate)) {
-        return res.status(400).json({ error: "End date must be on or after the start date" });
+
+      // Duration is derived from these two instants, so they must carry an
+      // exact time and an explicit timezone. Date-only values are rejected:
+      // a manual "15 Nov" now means midnight, which is not a real schedule.
+      const range = validateHackathonDateTimeRange(startDate, endDate);
+      if (!range.valid) {
+        return res.status(400).json({
+          error: range.error,
+          errors: [{ path: range.field, msg: range.error }],
+        });
       }
 
       const geo = /^(online|remote|virtual)\b/i.test(location) ? null : await geocodeCity(location);
@@ -104,8 +111,8 @@ router.post(
         title,
         url,
         location,
-        startDate,
-        endDate,
+        startDate: range.startDate,
+        endDate: range.endDate,
         latitude: geo?.lat ?? null,
         longitude: geo?.lng ?? null,
       });
