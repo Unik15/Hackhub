@@ -21,7 +21,7 @@ export default function BaseModal({ open, onClose, className, children }) {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
             className={cn(
-              "relative z-10 w-full max-w-lg rounded-lg border border-border bg-card p-6 glow-static",
+              "relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-6 glow-static",
               className
             )}
           >
