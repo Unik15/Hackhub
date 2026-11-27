@@ -10,6 +10,7 @@ import {
   findUserWithRoles,
 } from "../repositories/userRepo.js";
 import { addUserRole, hasRole } from "../repositories/userRoleRepo.js";
+import * as hostAccessRepo from "../repositories/hostAccessRequestRepo.js";
 import {
   createOrganizerProfile,
   getOrganizerProfile,
@@ -304,10 +305,31 @@ router.post(
 
       const user = await findUserWithRoles(userId);
 
+      // Check for an approved host access request
+      const approvedRequest = await hostAccessRepo.findApprovedByUserId(userId);
+      if (!approvedRequest) {
+        return res.status(403).json({
+          code: "NO_APPROVED_REQUEST",
+          error: "You need an approved host access request before onboarding.",
+        });
+      }
+
       // Assign organizer role through trusted backend logic
       await addUserRole(userId, "organizer");
 
       // Create organizer profile
+      const profile = await createOrganizerProfile({
+        userId,
+        organizationName,
+        designation: designation || "",
+        organizerType,
+        contactEmail: user?.email,
+        website: website || null,
+      });
+
+      // Mark request as completed
+      await hostAccessRepo.completeRequest(approvedRequest.id);
+
       // Re-fetch user with updated roles after addUserRole
       const updatedUser = await findUserWithRoles(userId);
 

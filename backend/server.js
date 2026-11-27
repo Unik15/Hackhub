@@ -20,6 +20,7 @@ import participantsRoutes from "./routes/participants.js";
 import organizerRoutes from "./routes/organizer.js";
 import adminRoutes from "./routes/admin.js";
 import hostRoutes from "./routes/host.js";
+import hostAccessRoutes from "./routes/hostAccess.js";
 
 const app = express();
 
@@ -71,6 +72,7 @@ app.use("/api/participants", participantsRoutes);
 app.use("/api/organizer", organizerRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/host", hostRoutes);
+app.use("/api", hostAccessRoutes);
 
 // Central error handler — keeps stack traces out of client responses in prod
 app.use((err, req, res, next) => {
