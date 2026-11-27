@@ -14,6 +14,7 @@ const HackathonList = lazy(() => import("@/pages/HackathonList"));
 const HackathonDetails = lazy(() => import("@/pages/HackathonDetails"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const AdminReviews = lazy(() => import("@/pages/AdminReviews"));
+const AdminHostAccessRequests = lazy(() => import("@/pages/AdminHostAccessRequests"));
 const Participants = lazy(() => import("@/pages/Participants"));
 const Login = lazy(() => import("@/pages/Login"));
 const Signup = lazy(() => import("@/pages/Signup"));
@@ -26,6 +27,9 @@ const HostEntry = lazy(() => import("@/pages/HostEntry"));
 const HostLogin = lazy(() => import("@/pages/HostLogin"));
 const HostSignup = lazy(() => import("@/pages/HostSignup"));
 const HostVerifyEmail = lazy(() => import("@/pages/VerifyEmail"));
+const HostAccessRequest = lazy(() => import("@/pages/HostAccessRequest"));
+const HostRequestStatus = lazy(() => import("@/pages/HostRequestStatus"));
+const HostOnboard = lazy(() => import("@/pages/HostOnboard"));
 
 export default function App() {
   return (
@@ -44,6 +48,9 @@ export default function App() {
         <Route path="/host/login" element={<HostLogin />} />
         <Route path="/host/signup" element={<HostSignup />} />
 <Route path="/host/verify-email" element={<HostVerifyEmail />} />
+<Route path="/host/request-access" element={<HostAccessRequest />} />
+<Route path="/host/request-status" element={<HostRequestStatus />} />
+<Route path="/host/onboard" element={<HostOnboard />} />
 
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
@@ -81,6 +88,14 @@ export default function App() {
             element={
               <AdminRoute>
                 <AdminReviews />
+              </AdminRoute>
+            }
+          />
+<Route
+            path="/admin/host-access-requests"
+            element={
+              <AdminRoute>
+                <AdminHostAccessRequests />
               </AdminRoute>
             }
           />

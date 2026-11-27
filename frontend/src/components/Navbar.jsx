@@ -27,7 +27,7 @@ export default function Navbar() {
     setSubmitOpen(true);
   };
 
-  const handleHostHackathon = () => {
+  const handleHostHackathon = async () => {
     if (!user) {
       navigate("/host");
       return;
@@ -36,7 +36,21 @@ export default function Navbar() {
       navigate("/dashboard");
       return;
     }
-    navigate("/host");
+    // Student: fetch request status from backend
+    try {
+      const { fetchHostAccessStatus } = await import("@/services/hostAccessService");
+      const data = await fetchHostAccessStatus();
+      const status = data?.status;
+      if (status === "approved") {
+        navigate("/host/onboard");
+      } else if (status === "pending" || status === "rejected") {
+        navigate("/host/request-status");
+      } else {
+        navigate("/host/request-access");
+      }
+    } catch {
+      navigate("/host/request-access");
+    }
   };
 
   const handleLogout = async () => {
@@ -79,9 +93,14 @@ export default function Navbar() {
             </NavLink>
           )}
           {hasRole("admin") && (
-            <NavLink to="/admin/reviews" className={navLinkClass}>
-              Reviews
-            </NavLink>
+            <>
+              <NavLink to="/admin/reviews" className={navLinkClass}>
+                Reviews
+              </NavLink>
+              <NavLink to="/admin/host-access-requests" className={navLinkClass}>
+                Host Requests
+              </NavLink>
+            </>
           )}
         </nav>
 
