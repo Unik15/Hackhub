@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import Seo from "@/components/Seo";
+import AdminNavTabs from "@/components/AdminNavTabs";
 import { fetchAdminSubmissions, approveSubmission, rejectSubmission } from "@/services/admin";
 import { getErrorMessage } from "@/utils/errors";
 import { formatHackathonSchedule, safeFormatDate } from "@/utils/date";
@@ -131,7 +132,9 @@ export default function AdminReviews() {
 
   return (
     <div className="container py-12">
-      <Seo title="Submission Review" noindex />
+      <Seo title="Admin Reviews" noindex />
+
+      <AdminNavTabs />
 
       <div className="mb-8">
         <h1 className="font-heading text-3xl sm:text-4xl">Submission Review</h1>
