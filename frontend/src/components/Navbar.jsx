@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import UserMenu from "@/components/UserMenu";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/utils/errors";
@@ -72,15 +73,8 @@ export default function Navbar() {
         </nav>
 
         {/* Right side — authentication actions, aligned to the right edge */}
-        <div className="flex shrink-0 items-center gap-4 justify-self-end">
-          {user ? (
-            <div className="hidden items-center gap-4 sm:flex">
-              <span className="text-sm font-ui font-medium text-muted-foreground">{user.name || user.email}</span>
-              <button onClick={handleLogout} disabled={loggingOut} className="text-xs font-ui font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground disabled:opacity-50">
-                {loggingOut ? "Logging out…" : "Log out"}
-              </button>
-            </div>
-          ) : (
+        <div className="flex shrink-0 items-center gap-3 justify-self-end">
+          {!user && (
             <Link
               to="/login"
               className="hidden text-xs font-ui font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground sm:block"
@@ -90,9 +84,18 @@ export default function Navbar() {
           )}
 
           {user && (
-            <Button size="sm" className="px-5" onClick={openSubmit}>
+            <Button size="sm" className="hidden px-5 sm:inline-flex" onClick={openSubmit}>
               Submit Hackathon
             </Button>
+          )}
+
+          {user && (
+            <UserMenu
+              user={user}
+              onLogout={handleLogout}
+              onSubmitHackathon={openSubmit}
+              loggingOut={loggingOut}
+            />
           )}
         </div>
       </div>

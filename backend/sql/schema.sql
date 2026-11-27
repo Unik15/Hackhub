@@ -50,6 +50,11 @@ create table if not exists public.users (
                           check (role in ('user', 'admin')),
   phone                 text,
   college               text,
+  headline              text,
+  about                 text,
+  github_url            text,
+  linkedin_url          text,
+  portfolio_url         text,
 
   skills                text[] not null default '{}',
   experience            text not null default 'beginner'

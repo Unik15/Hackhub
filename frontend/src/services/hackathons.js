@@ -36,6 +36,12 @@ export async function fetchHackathonById(id) {
   return data?.item ?? data?.data ?? data;
 }
 
+/** POST /hackathons/:id/save — toggles the bookmark and returns the new state. */
+export async function toggleSavedHackathon(id) {
+  const { data } = await axiosClient.post(`/hackathons/${id}/save`);
+  return data?.saved === true;
+}
+
 export async function fetchNearbyHackathons({ city, latitude, longitude, radiusKm }) {
   const params = { radius: radiusKm };
   if (Number.isFinite(latitude) && Number.isFinite(longitude)) {

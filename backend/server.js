@@ -52,7 +52,14 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: "1mb" }));
+// Avatars are sent as base64 data URLs (~33% larger than the file), so the
+// 1 mb parser would reject legitimate images. The upload route installs its
+// own 3 mb parser instead (routes/profile.js).
+const defaultJsonParser = express.json({ limit: "1mb" });
+app.use((req, res, next) => {
+  if (req.path === "/api/profile/avatar") return next();
+  return defaultJsonParser(req, res, next);
+});
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(generalLimiter);
 
