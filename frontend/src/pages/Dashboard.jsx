@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Users,
@@ -8,12 +8,14 @@ import {
   ArrowUpRight,
   AlertTriangle,
   RotateCcw,
+  UploadCloud,
 } from "lucide-react";
 import Table from "@/components/Table";
 import Seo from "@/components/Seo";
 import { fetchOrganizerHackathons, fetchOrganizerSubmissions } from "@/services/organizer";
 import { getErrorMessage } from "@/utils/errors";
 import { useAuth } from "@/context/AuthContext";
+const SubmitModal = lazy(() => import("@/modals/SubmitModal"));
 import { formatHackathonSchedule, safeFormatDate } from "@/utils/date";
 
 /** Derives a status from dates we already have — nothing fabricated. */
@@ -47,6 +49,13 @@ export default function Dashboard() {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [submitMounted, setSubmitMounted] = useState(false);
+  const [submitOpen, setSubmitOpen] = useState(false);
+
+  const openSubmit = () => {
+    setSubmitMounted(true);
+    setSubmitOpen(true);
+  };
 
   const load = async () => {
     setLoading(true);
@@ -203,11 +212,37 @@ export default function Dashboard() {
     <div className="container py-12">
       <Seo title="Organizer Dashboard" noindex />
 
-      <div className="mb-8">
-        <h1 className="font-heading text-3xl sm:text-4xl">Organizer Dashboard</h1>
-        <p className="mt-2 font-body text-sm text-muted-foreground">
-          Track your submissions and manage the hackathons you've published.
-        </p>
+      {/* Organizer Workspace indicator */}
+      <div className="mb-6 inline-flex items-center gap-3 rounded border border-border bg-card px-4 py-2.5">
+        <div className="flex h-8 w-8 items-center justify-center rounded bg-primary/15 text-primary">
+          <Trophy size={16} />
+        </div>
+        <div className="flex flex-col">
+          <span className="font-ui text-xs font-semibold uppercase tracking-wider text-foreground">
+            Organizer Workspace
+          </span>
+          <span className="font-body text-xs text-muted-foreground">HackHub Host Portal</span>
+        </div>
+        <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-ui font-medium text-primary">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+          Active
+        </span>
+      </div>
+
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-heading text-3xl sm:text-4xl">Organizer Dashboard</h1>
+          <p className="mt-2 font-body text-sm text-muted-foreground">
+            Track your submissions and manage the hackathons you've published.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openSubmit}
+          className="inline-flex items-center gap-2 rounded bg-primary px-5 py-2.5 text-sm font-ui font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <UploadCloud size={16} /> Create Hackathon
+        </button>
       </div>
 
       {loading ? (
@@ -285,6 +320,12 @@ export default function Dashboard() {
             />
           </section>
         </div>
+      )}
+
+      {submitMounted && (
+        <Suspense fallback={null}>
+          <SubmitModal open={submitOpen} onClose={() => setSubmitOpen(false)} onSuccess={load} />
+        </Suspense>
       )}
     </div>
   );

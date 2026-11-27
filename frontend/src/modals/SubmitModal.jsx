@@ -82,7 +82,7 @@ const steps = [
   { id: "organizer", title: "Organizer", fields: ["organizerEmail"] },
 ];
 
-export default function SubmitModal({ open, onClose }) {
+export default function SubmitModal({ open, onClose, onSuccess }) {
   const { user, loading, refresh } = useAuth();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
@@ -181,6 +181,7 @@ export default function SubmitModal({ open, onClose }) {
       });
       toast({ title: "Hackathon submitted", description: "It'll go live once reviewed." });
       handleClose();
+      onSuccess?.();
     } catch (err) {
       if (
         err?.response?.status === 403 &&

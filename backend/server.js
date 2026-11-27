@@ -19,6 +19,7 @@ import actionsRoutes from "./routes/actions.js";
 import participantsRoutes from "./routes/participants.js";
 import organizerRoutes from "./routes/organizer.js";
 import adminRoutes from "./routes/admin.js";
+import hostRoutes from "./routes/host.js";
 
 const app = express();
 
@@ -50,6 +51,7 @@ app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true,
+    exposedHeaders: ["RateLimit-Limit", "RateLimit-Remaining", "RateLimit-Reset"],
   })
 );
 app.use(express.json({ limit: "1mb" }));
@@ -68,6 +70,7 @@ app.use("/api/actions", actionsRoutes);
 app.use("/api/participants", participantsRoutes);
 app.use("/api/organizer", organizerRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/host", hostRoutes);
 
 // Central error handler — keeps stack traces out of client responses in prod
 app.use((err, req, res, next) => {

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { body, validationResult } from "express-validator";
 import { requireAuth } from "../middleware/auth.js";
 import { requireVerifiedEmail } from "../middleware/requireVerifiedEmail.js";
+import { requireRole } from "../middleware/requireRole.js";
 import { createSubmission } from "../repositories/submissionRepo.js";
 import { submissionLimiter } from "../middleware/rateLimit.js";
 import * as hackathonRepo from "../repositories/hackathonRepo.js";
@@ -80,6 +81,7 @@ router.post(
   "/",
   requireAuth,
   requireVerifiedEmail,
+  requireRole("organizer"),
   submissionLimiter,
   [
     body("title").trim().isLength({ min: 1, max: 120 }).withMessage("Title must be between 1 and 120 characters"),

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Ticket } from "lucide-react";
+import { Ticket, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "@/hooks/use-toast";
@@ -14,7 +14,7 @@ const navLinkClass = ({ isActive }) =>
   }`;
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
   const navigate = useNavigate();
   const [submitMounted, setSubmitMounted] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -25,6 +25,18 @@ export default function Navbar() {
   const openSubmit = () => {
     setSubmitMounted(true);
     setSubmitOpen(true);
+  };
+
+  const handleHostHackathon = () => {
+    if (!user) {
+      navigate("/host");
+      return;
+    }
+    if (hasRole("organizer")) {
+      navigate("/dashboard");
+      return;
+    }
+    navigate("/host");
   };
 
   const handleLogout = async () => {
@@ -61,12 +73,12 @@ export default function Navbar() {
           <NavLink to="/explore" className={navLinkClass}>
             Explore
           </NavLink>
-          {user && (user.hasSubmissions || user.role === "admin") && (
+          {user && (hasRole("organizer") || hasRole("admin")) && (
             <NavLink to="/dashboard" className={navLinkClass}>
               Dashboard
             </NavLink>
           )}
-          {user?.role === "admin" && (
+          {hasRole("admin") && (
             <NavLink to="/admin/reviews" className={navLinkClass}>
               Reviews
             </NavLink>
@@ -91,11 +103,9 @@ export default function Navbar() {
             </Link>
           )}
 
-          {user && (
-            <Button size="sm" className="px-5" onClick={openSubmit}>
-              Submit Hackathon
-            </Button>
-          )}
+          <Button size="sm" className="px-5" onClick={handleHostHackathon}>
+            {user ? <UploadCloud size={16} /> : null} Host Hackathon
+          </Button>
         </div>
       </div>
 
