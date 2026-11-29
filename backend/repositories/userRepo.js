@@ -7,7 +7,8 @@ import { adminClient } from "../config/supabase.js";
 // listUsersForDigest() were all pulling the bcrypt hash into the app
 // process on every call despite toUser() never reading it.
 const SAFE_USER_COLUMNS =
-  "id, name, email, email_verified, email_verified_at, role, phone, college, skills, experience, interests, city, latitude, longitude, " +
+  "id, name, email, email_verified, email_verified_at, role, phone, college, avatar_url, headline, about, " +
+  "github_url, linkedin_url, portfolio_url, skills, experience, interests, city, latitude, longitude, " +
   "preferred_mode, notify_email, notify_whatsapp, notify_daily_digest, created_at";
 
 /** Map a Postgres row (snake_case) to the camelCase shape the rest of the app expects. */
@@ -22,6 +23,14 @@ function toUser(row) {
     role: row.role || "user",
     phone: row.phone,
     college: row.college || null,
+    avatarUrl: row.avatar_url || null,
+    headline: row.headline || null,
+    about: row.about || null,
+    links: {
+      github: row.github_url || null,
+      linkedin: row.linkedin_url || null,
+      portfolio: row.portfolio_url || null,
+    },
     profile: {
       skills: row.skills || [],
       experience: row.experience,
@@ -111,9 +120,18 @@ export async function findById(id) {
   return toUser(data);
 }
 
-export async function updateProfile(id, { profile = {}, phone, notificationPrefs }) {
+export async function updateProfile(id, { name, profile = {}, phone, notificationPrefs }) {
   const patch = {};
 
+  if (name) patch.name = name;
+  if (profile.avatarUrl !== undefined) patch.avatar_url = profile.avatarUrl || null;
+  if (profile.headline !== undefined) patch.headline = profile.headline || null;
+  if (profile.about !== undefined) patch.about = profile.about || null;
+  if (profile.links) {
+    if (profile.links.github !== undefined) patch.github_url = profile.links.github || null;
+    if (profile.links.linkedin !== undefined) patch.linkedin_url = profile.links.linkedin || null;
+    if (profile.links.portfolio !== undefined) patch.portfolio_url = profile.links.portfolio || null;
+  }
   if (profile.skills) patch.skills = profile.skills;
   if (profile.interests) patch.interests = profile.interests;
   if (profile.experience) patch.experience = profile.experience;

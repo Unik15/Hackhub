@@ -1,13 +1,16 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { MapPin, Calendar, ArrowLeft, Rocket, AlertTriangle, RotateCcw } from "lucide-react";
+import { MapPin, Calendar, ArrowLeft, Rocket, AlertTriangle, RotateCcw, Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Timeline from "@/components/Timeline";
 import OrganizerCard from "@/components/OrganizerCard";
 import Seo from "@/components/Seo";
-import { fetchHackathonById } from "@/services/hackathons";
+import { fetchHackathonById, toggleSavedHackathon } from "@/services/hackathons";
+import { fetchSavedHackathons } from "@/services/profile";
 import { postAction } from "@/services/actions";
+import { useAuth } from "@/context/AuthContext";
+import { toast } from "@/hooks/use-toast";
 import { formatHackathonSchedule } from "@/utils/date";
 import { getErrorMessage, isNotFound } from "@/utils/errors";
 
@@ -24,9 +27,13 @@ const fadeUp = {
 
 export default function HackathonDetails() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [hackathon, setHackathon] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // null = not known yet (guest, or the saved-list request is still running).
+  const [saved, setSaved] = useState(false);
+  const [savingBookmark, setSavingBookmark] = useState(false);
 
   // Modal chunk only loads once the user actually clicks Participate.
   const [participateMounted, setParticipateMounted] = useState(false);
@@ -56,6 +63,46 @@ export default function HackathonDetails() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // There is no "is this one saved" endpoint; the saved list is small and
+  // already used by the profile page, so check it once per visit.
+  useEffect(() => {
+    if (!user) {
+      setSaved(false);
+      return;
+    }
+
+    let active = true;
+    fetchSavedHackathons()
+      .then((rows) => {
+        if (active) setSaved(rows.some((row) => row.id === id));
+      })
+      .catch(() => {
+        // Bookmark state is cosmetic — a failure must not break the page.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, id]);
+
+  const handleToggleSave = async () => {
+    if (!user || savingBookmark) return;
+    setSavingBookmark(true);
+    try {
+      const nowSaved = await toggleSavedHackathon(hackathon.id);
+      setSaved(nowSaved);
+      toast({ title: nowSaved ? "Saved for later" : "Removed from saved" });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Couldn't update saved",
+        description: getErrorMessage(err, "Please try again."),
+      });
+    } finally {
+      setSavingBookmark(false);
+    }
+  };
 
   const openParticipate = () => {
     setParticipateMounted(true);
@@ -161,15 +208,39 @@ export default function HackathonDetails() {
             <Button onClick={openParticipate} className="mt-5 w-full">
               <Rocket size={16} /> Participate Now
             </Button>
+            {user && (
+              <Button
+                variant="outline"
+                onClick={handleToggleSave}
+                disabled={savingBookmark}
+                className="mt-2 w-full"
+              >
+                <Bookmark size={16} className={saved ? "fill-current" : ""} />
+                {saved ? "Saved" : "Save for later"}
+              </Button>
+            )}
           </div>
         </motion.aside>
       </div>
 
       {/* Sticky CTA — mobile only */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 backdrop-blur-xl lg:hidden">
-        <Button onClick={openParticipate} className="w-full">
-          <Rocket size={16} /> Participate Now
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={openParticipate} className="flex-1">
+            <Rocket size={16} /> Participate Now
+          </Button>
+          {user && (
+            <Button
+              variant="outline"
+              onClick={handleToggleSave}
+              disabled={savingBookmark}
+              aria-label={saved ? "Remove from saved" : "Save for later"}
+              className="px-3"
+            >
+              <Bookmark size={16} className={saved ? "fill-current" : ""} />
+            </Button>
+          )}
+        </div>
       </div>
 
       {participateMounted && (

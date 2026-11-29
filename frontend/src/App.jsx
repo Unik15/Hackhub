@@ -11,6 +11,7 @@ const Home = lazy(() => import("@/pages/home"));
 const HackathonList = lazy(() => import("@/pages/HackathonList"));
 const HackathonDetails = lazy(() => import("@/pages/HackathonDetails"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Profile = lazy(() => import("@/pages/Profile"));
 const AdminReviews = lazy(() => import("@/pages/AdminReviews"));
 const Participants = lazy(() => import("@/pages/Participants"));
 const Login = lazy(() => import("@/pages/Login"));
@@ -47,6 +48,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/me"
+            element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             }
           />

@@ -149,6 +149,83 @@ export async function listOrganizerHackathons(email) {
 }
 
 /**
+ * Load hackathons by id in chunks.
+ *
+ * `saved_hackathons` and `participants` in the live database have no foreign
+ * keys, so PostgREST cannot embed `hackathons` inside those selects (it fails
+ * with PGRST200). A second, batched lookup keeps working either way.
+ */
+async function hackathonsByIds(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const found = new Map();
+
+  for (let index = 0; index < unique.length; index += 100) {
+    const chunk = unique.slice(index, index + 100);
+    const { data, error } = await adminClient
+      .from("hackathons")
+      .select(LIST_COLUMNS)
+      .in("id", chunk);
+
+    if (error) throw error;
+    for (const row of data || []) found.set(row.id, toHackathon(row));
+  }
+
+  return found;
+}
+
+/**
+ * Listings this user bookmarked, newest first, in the same shape Explore
+ * already renders so the profile page needs no extra mapping.
+ */
+export async function listSavedForUser(userId) {
+  if (!userId) return [];
+
+  const { data, error } = await adminClient
+    .from("saved_hackathons")
+    .select("hackathon_id, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const rows = data || [];
+  const byId = await hackathonsByIds(rows.map((row) => row.hackathon_id));
+
+  return rows
+    .map((row) => {
+      const hackathon = byId.get(row.hackathon_id);
+      return hackathon ? { ...hackathon, savedAt: row.created_at } : null;
+    })
+    .filter(Boolean);
+}
+
+/**
+ * Events this account registered for. `participants` is keyed by email (people
+ * can register before signing in), so the match is on the session email.
+ */
+export async function listParticipatingForEmail(email) {
+  if (!email) return [];
+
+  const { data, error } = await adminClient
+    .from("participants")
+    .select("hackathon_id, created_at")
+    .eq("email", email.toLowerCase())
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const rows = data || [];
+  const byId = await hackathonsByIds(rows.map((row) => row.hackathon_id));
+
+  return rows
+    .map((row) => {
+      const hackathon = byId.get(row.hackathon_id);
+      return hackathon ? { ...hackathon, joinedAt: row.created_at } : null;
+    })
+    .filter(Boolean);
+}
+
+/**
  * Publishes an approved manual submission into the public hackathons table.
  *
  * Status is derived from the submitted dates, not from the submission state, so
