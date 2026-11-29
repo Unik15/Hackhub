@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
 import Seo from "@/components/Seo";
 
 const SubmitModal = lazy(() => import("@/modals/SubmitModal"));
@@ -17,6 +18,7 @@ const item = {
 };
 
 export default function Home() {
+  const { user } = useAuth();
   const [submitMounted, setSubmitMounted] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
 
@@ -47,9 +49,11 @@ export default function Home() {
               Explore Hackathons <ArrowRight size={17} />
             </Button>
           </Link>
-          <Button variant="outline" size="lg" onClick={openSubmit}>
-            <UploadCloud size={16} /> Submit Hackathon
-          </Button>
+          {user && (
+            <Button variant="outline" size="lg" onClick={openSubmit}>
+              <UploadCloud size={16} /> Submit Hackathon
+            </Button>
+          )}
         </motion.div>
       </motion.div>
 
