@@ -10,7 +10,13 @@ import { getInitials } from "@/utils/initials";
  * navbar hides its text links on small screens. Closes on outside click, Escape,
  * and route changes.
  */
-export default function UserMenu({ user, onLogout, onSubmitHackathon, loggingOut = false }) {
+export default function UserMenu({
+  user,
+  displayName,
+  onLogout,
+  onSubmitHackathon,
+  loggingOut = false,
+}) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const location = useLocation();
@@ -103,7 +109,7 @@ export default function UserMenu({ user, onLogout, onSubmitHackathon, loggingOut
               )}
               <div className="min-w-0">
                 <p className="truncate font-ui text-sm font-semibold text-foreground">
-                  {user?.name || "Your account"}
+                  {displayName || user?.name || "Your account"}
                 </p>
                 <p className="truncate font-body text-xs text-muted-foreground">{user?.email}</p>
                 <Link

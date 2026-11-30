@@ -21,6 +21,8 @@ export default function Navbar() {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const firstName = user?.name?.trim().split(/\s+/)[0] || user?.email || "User";
+
   const openSubmit = () => {
     setSubmitMounted(true);
     setSubmitOpen(true);
@@ -92,6 +94,7 @@ export default function Navbar() {
           {user && (
             <UserMenu
               user={user}
+              displayName={firstName}
               onLogout={handleLogout}
               onSubmitHackathon={openSubmit}
               loggingOut={loggingOut}
