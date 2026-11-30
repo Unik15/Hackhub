@@ -1,12 +1,9 @@
-import React, { Suspense, lazy, useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, UploadCloud } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/context/AuthContext";
 import Seo from "@/components/Seo";
-
-const SubmitModal = lazy(() => import("@/modals/SubmitModal"));
 
 const container = {
   hidden: {},
@@ -18,15 +15,6 @@ const item = {
 };
 
 export default function Home() {
-  const { user } = useAuth();
-  const [submitMounted, setSubmitMounted] = useState(false);
-  const [submitOpen, setSubmitOpen] = useState(false);
-
-  const openSubmit = () => {
-    setSubmitMounted(true);
-    setSubmitOpen(true);
-  };
-
   return (
     <section className="container flex flex-col items-center py-24 text-center sm:py-32">
       <Seo path="/" />
@@ -49,19 +37,8 @@ export default function Home() {
               Explore Hackathons <ArrowRight size={17} />
             </Button>
           </Link>
-          {user && (
-            <Button variant="outline" size="lg" onClick={openSubmit}>
-              <UploadCloud size={16} /> Submit Hackathon
-            </Button>
-          )}
         </motion.div>
       </motion.div>
-
-      {submitMounted && (
-        <Suspense fallback={null}>
-          <SubmitModal open={submitOpen} onClose={() => setSubmitOpen(false)} />
-        </Suspense>
-      )}
     </section>
   );
 }

@@ -67,6 +67,15 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const hasRole = (role) => {
+    if (!user) return false;
+    // Only trust the roles array from user_roles table. The legacy single
+    // `role` field on the user row must NOT grant organizer/admin access,
+    // otherwise stale rows would leak the Dashboard button to students.
+    const roles = Array.isArray(user.roles) ? user.roles : [];
+    return roles.includes(role);
+  };
+
   const signup = async (payload) => {
     // Account creation does not establish a session; the user signs in next.
     return signupRequest(payload);
@@ -82,7 +91,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, refresh: loadSession }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, refresh: loadSession, hasRole }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
+import { requireRole } from "../middleware/requireRole.js";
 import { listOrganizerHackathons } from "../repositories/hackathonRepo.js";
 import { listSubmissionsByEmail } from "../repositories/submissionRepo.js";
 import { findById } from "../repositories/userRepo.js";
@@ -32,7 +33,7 @@ async function resolveScope(req, res) {
   return { email: requested || own, isAdmin: user.role === "admin" };
 }
 
-router.get("/hackathons", requireAuth, async (req, res, next) => {
+router.get("/hackathons", requireAuth, requireRole("organizer"), async (req, res, next) => {
   try {
     const scope = await resolveScope(req, res);
     if (!scope) return;
@@ -44,7 +45,7 @@ router.get("/hackathons", requireAuth, async (req, res, next) => {
   }
 });
 
-router.get("/submissions", requireAuth, async (req, res, next) => {
+router.get("/submissions", requireAuth, requireRole("organizer"), async (req, res, next) => {
   try {
     const scope = await resolveScope(req, res);
     if (!scope) return;

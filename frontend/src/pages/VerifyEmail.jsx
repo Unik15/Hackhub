@@ -27,6 +27,8 @@ export default function VerifyEmail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const email = location.state?.email || user?.email || readPendingEmail();
+  const flow = location.state?.flow || "student";
+  const isHostFlow = flow === "host";
 
   const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(""));
   const [cooldown, setCooldown] = useState(() =>
@@ -132,7 +134,7 @@ export default function VerifyEmail() {
   };
 
   const goToLogin = () => {
-    navigate("/login", {
+    navigate(isHostFlow ? "/host/login" : "/login", {
       replace: true,
       state: { email, verified: true },
     });
@@ -231,7 +233,11 @@ export default function VerifyEmail() {
       footer={
         <>
           Wrong email?{" "}
-          <Link to="/signup" className="font-medium hover:underline" style={{ color: "#F2A93B" }}>
+          <Link
+            to={isHostFlow ? "/host/signup" : "/signup"}
+            className="font-medium hover:underline"
+            style={{ color: "#F2A93B" }}
+          >
             Back to sign up
           </Link>
         </>

@@ -30,6 +30,17 @@ export const otpRequestLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: otpKey,
+  handler: (req, res) => {
+    const resetTime = req.rateLimit?.resetTime;
+    const retryAfterSeconds = resetTime
+      ? Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000))
+      : Math.ceil((15 * 60 * 1000) / 1000);
+    res.status(429).json({
+      code: "OTP_RATE_LIMITED",
+      error: "Too many verification code requests. Please wait and try again.",
+      retryAfterSeconds,
+    });
+  },
   message: {
     code: "OTP_RATE_LIMITED",
     error: "Too many verification code requests. Please wait and try again.",

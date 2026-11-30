@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { adminClient } from "../config/supabase.js";
+import { getUserRoles } from "./userRoleRepo.js";
 
 // Every column except `password`. Used everywhere a full row isn't
 // actually needed — which, before this change, was every read path in
@@ -73,7 +74,10 @@ export async function createUser({ name, email, password, college }) {
     if (error.code === "23505") throw Object.assign(new Error("Email already registered"), { status: 409 });
     throw error;
   }
-  return toUser(data);
+  const user = toUser(data);
+  // Return the raw user without roles. Callers (student signup, host signup)
+  // are responsible for assigning the appropriate role explicitly.
+  return user;
 }
 
 export async function findByEmail(email) {
@@ -118,6 +122,14 @@ export async function findById(id) {
     .maybeSingle();
   if (error) throw error;
   return toUser(data);
+}
+
+/** Finds a user by id and attaches their roles array from user_roles. */
+export async function findUserWithRoles(id) {
+  const user = await findById(id);
+  if (!user) return null;
+  const roles = await getUserRoles(id);
+  return { ...user, roles };
 }
 
 export async function updateProfile(id, { name, profile = {}, phone, notificationPrefs }) {

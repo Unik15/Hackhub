@@ -100,6 +100,26 @@ function formatOtpHtml(name, otp) {
 </html>`;
 }
 
+export async function sendEmail({ to, subject, text, html }) {
+  const missing = getMissingSmtpVariables();
+  if (missing.length) {
+    throw Object.assign(
+      new Error(`Email service is missing configuration: ${missing.join(", ")}`),
+      { status: 503, code: "EMAIL_NOT_CONFIGURED" }
+    );
+  }
+
+  const transporter = getMailer();
+  await transporter.sendMail({
+    from: `"HackHub" <${process.env.SMTP_USER}>`,
+    to,
+    subject,
+    text,
+    html: html || text,
+  });
+  return { sent: true };
+}
+
 export async function sendOtpEmail({ to, name, otp }) {
   const missing = getMissingSmtpVariables();
   if (missing.length) {

@@ -158,6 +158,17 @@ export default function Login() {
 
         <AuthSubmitButton busy={busy} label="Log in" busyLabel="Logging in…" />
       </form>
+
+      <div className="mt-6 border-t border-white/10 pt-5 text-center">
+        <p className="text-xs text-white/50">Organizing a hackathon?</p>
+        <Link
+          to="/host/login"
+          className="mt-1 inline-block text-sm font-medium hover:underline"
+          style={{ color: "#F2A93B" }}
+        >
+          Sign in as a Host
+        </Link>
+      </div>
     </AuthLayout>
   );
 }

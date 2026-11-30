@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Ticket } from "lucide-react";
+import { Ticket, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import UserMenu from "@/components/UserMenu";
 import { useAuth } from "@/context/AuthContext";
@@ -15,7 +15,7 @@ const navLinkClass = ({ isActive }) =>
   }`;
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
   const navigate = useNavigate();
   const [submitMounted, setSubmitMounted] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
@@ -26,6 +26,32 @@ export default function Navbar() {
   const openSubmit = () => {
     setSubmitMounted(true);
     setSubmitOpen(true);
+  };
+
+  const handleHostHackathon = async () => {
+    if (!user) {
+      navigate("/host");
+      return;
+    }
+    if (hasRole("organizer")) {
+      navigate("/dashboard");
+      return;
+    }
+    // Student: fetch request status from backend
+    try {
+      const { fetchHostAccessStatus } = await import("@/services/hostAccessService");
+      const data = await fetchHostAccessStatus();
+      const status = data?.status;
+      if (status === "approved") {
+        navigate("/host/onboard");
+      } else if (status === "pending" || status === "rejected") {
+        navigate("/host/request-status");
+      } else {
+        navigate("/host/request-access");
+      }
+    } catch {
+      navigate("/host/request-access");
+    }
   };
 
   const handleLogout = async () => {
@@ -62,15 +88,20 @@ export default function Navbar() {
           <NavLink to="/explore" className={navLinkClass}>
             Explore
           </NavLink>
-          {user && (user.hasSubmissions || user.role === "admin") && (
+          {user && (hasRole("organizer") || hasRole("admin")) && (
             <NavLink to="/dashboard" className={navLinkClass}>
               Dashboard
             </NavLink>
           )}
-          {user?.role === "admin" && (
-            <NavLink to="/admin/reviews" className={navLinkClass}>
-              Reviews
-            </NavLink>
+          {hasRole("admin") && (
+            <>
+              <NavLink to="/admin/reviews" className={navLinkClass}>
+                Reviews
+              </NavLink>
+              <NavLink to="/admin/host-access-requests" className={navLinkClass}>
+                Host Requests
+              </NavLink>
+            </>
           )}
         </nav>
 
@@ -85,11 +116,9 @@ export default function Navbar() {
             </Link>
           )}
 
-          {user && (
-            <Button size="sm" className="hidden px-5 sm:inline-flex" onClick={openSubmit}>
-              Submit Hackathon
-            </Button>
-          )}
+          <Button size="sm" className="px-5" onClick={handleHostHackathon}>
+            {user ? <UploadCloud size={16} /> : null} Host Hackathon
+          </Button>
 
           {user && (
             <UserMenu
@@ -100,6 +129,7 @@ export default function Navbar() {
               loggingOut={loggingOut}
             />
           )}
+
         </div>
       </div>
 

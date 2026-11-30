@@ -17,8 +17,10 @@ import {
   findByEmailWithPassword,
   comparePassword,
   findById,
+  findUserWithRoles,
   deleteUnverifiedUser,
 } from "../repositories/userRepo.js";
+import { addUserRole } from "../repositories/userRoleRepo.js";
 import {
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_MS,
@@ -47,6 +49,7 @@ function publicUser(user) {
     emailVerified: user.emailVerified ?? user.email_verified === true,
     emailVerifiedAt: user.emailVerifiedAt ?? user.email_verified_at ?? null,
     role: user.role || "user",
+    roles: Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : ["student"],
   };
 }
 
@@ -159,6 +162,8 @@ router.post(
       if (emailConfigProblem(res)) return;
 
       const user = await createUser({ name, email, password, college });
+      // New student accounts receive ONLY the student role.
+      await addUserRole(user.id, "student").catch(() => {});
       let delivery;
 
       try {
@@ -181,8 +186,9 @@ router.post(
         });
       }
 
+      const userWithRoles = await findUserWithRoles(user.id);
       res.status(201).json({
-        user: publicUser(user),
+        user: publicUser(userWithRoles),
         requiresEmailVerification: true,
         message: "Account created. Verification code sent.",
         verification: verificationMetadata(),
@@ -241,7 +247,7 @@ router.post(
 
       switch (result) {
         case "verified": {
-          const verifiedUser = await findById(user.id);
+          const verifiedUser = await findUserWithRoles(user.id);
           return res.json({
             verified: true,
             message: "Email verified successfully.",
@@ -363,7 +369,8 @@ router.post(
         });
       }
 
-      sendSession(res, row);
+      const userWithRoles = await findUserWithRoles(row.id);
+      sendSession(res, userWithRoles);
     } catch (err) {
       next(err);
     }
@@ -372,7 +379,7 @@ router.post(
 
 router.get("/me", requireAuth, async (req, res, next) => {
   try {
-    const user = await findById(req.userId);
+    const user = await findUserWithRoles(req.userId);
     if (!user) return res.status(401).json({ error: "Session is no longer valid" });
 
     // Organizer-only surfaces (the dashboard) key off this: an account that

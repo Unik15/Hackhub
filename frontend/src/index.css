@@ -74,6 +74,21 @@
 }
 
 @layer components {
+  /* Dark styling for native select dropdowns (Host Signup organizer type) */
+  select.host-organizer-select,
+  select.host-organizer-select option {
+    background-color: #23252E;
+    color: #F4F5FA;
+  }
+  select.host-organizer-select:focus {
+    border-color: #F2A93B;
+    box-shadow: 0 0 0 2px rgba(242, 169, 59, 0.25);
+  }
+  select.host-organizer-select option:hover,
+  select.host-organizer-select option:checked {
+    background-color: #2E3038;
+    color: #F4F5FA;
+  }
   /* Card lift on hover — replaces the old neon glow with a plain hairline + shadow */
   .pass-lift {
     @apply transition-shadow duration-300;
